@@ -1,0 +1,239 @@
+/* もじとえの遊びの見た目。横向きのスマホ・タブレット・PC が主。共通の見た目（タイトル画面・⏏・？・点・はねる／揺れる動き）は src/common/common.css */
+
+:root {
+  /* 押せない問題（絵・字）の枠。選ぶもの（白いカード・ボタン）と見分けるための色（共通の --accent の緑とは別） */
+  --prompt-frame: #3b6fc4;
+  --prompt-size: clamp(80px, 22vmin, 160px);
+  --reply-size: clamp(56px, 13vmin, 88px);
+}
+
+/* 上の段（🔊。絵を選ぶ問題では、右に字）・真ん中の段（問題と選ぶもの）・下の段（点の並び）。左右の ⏏・？ は共通の見た目で角に置く */
+.play-screen {
+  position: relative;
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  row-gap: clamp(8px, 3vmin, 24px);
+  padding-block: max(12px, env(safe-area-inset-top, 0px))
+    max(12px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(12px, env(safe-area-inset-left, 0px));
+  padding-right: max(12px, env(safe-area-inset-right, 0px));
+}
+
+.play-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 3vmin, 28px);
+  /* ⏏・？（56px）と同じ高さの段にして、絵と重ならないようにする */
+  min-height: max(56px, var(--reply-size));
+}
+
+/* 絵を選ぶ問題は、字（押せない）が 🔊 の右に並ぶので、段を字の高さにする */
+.play-screen[data-kind="picture"] .play-top {
+  min-height: var(--prompt-size);
+}
+
+.replay {
+  flex: none;
+  width: var(--reply-size);
+  height: var(--reply-size);
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-size: clamp(1.6rem, 6vmin, 2.6rem);
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 4px 0 rgb(0 0 0 / 0.18);
+}
+
+.replay:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 rgb(0 0 0 / 0.18);
+}
+
+.stage {
+  --gap: clamp(12px, 4vmin, 40px);
+  min-height: 0;
+  display: grid;
+}
+
+/* ---- 字を選ぶ問題: 左に絵、右に字のボタン 3 つ（縦向きは、上に絵、下に字） ---- */
+
+.play-screen[data-kind="word"] .stage {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  column-gap: var(--gap);
+}
+
+@media (orientation: portrait) {
+  .play-screen[data-kind="word"] .stage {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 2fr) minmax(0, 3fr);
+    row-gap: var(--gap);
+  }
+}
+
+/* 絵（押せない）は、段の中で最も大きい正方形。色の違う枠で囲み、ボタンの見た目（影・カーソル）は付けない */
+.prompt {
+  container-type: size;
+  display: grid;
+  place-content: center;
+  min-height: 0;
+}
+
+.prompt-picture {
+  position: relative;
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
+  border: clamp(4px, 1vmin, 8px) solid var(--prompt-frame);
+  border-radius: clamp(16px, 4vmin, 32px);
+  background: #ffffff;
+  pointer-events: none;
+}
+
+/* cqw・cqh を知らないブラウザ（iOS 15 以前の Safari など）では width が無効になり、絵が 0×0 になる。そのときだけ画面の大きさから決める */
+@supports not (width: 1cqw) {
+  .prompt-picture {
+    width: 38vmin;
+    height: 38vmin;
+  }
+}
+
+.prompt-picture img,
+.card img {
+  position: absolute;
+  inset: clamp(4px, 1.2vmin, 12px);
+  width: calc(100% - 2 * clamp(4px, 1.2vmin, 12px));
+  height: calc(100% - 2 * clamp(4px, 1.2vmin, 12px));
+  object-fit: contain;
+  /* 絵ではなくボタンが触れられるように。長押しで画像のメニューが出ないように */
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+/* 字のボタンは縦に 3 つ。字は、いちばん長い 6 文字（すぱげってぃ・とうもろこし・てんとうむし）が、はみ出さず・折り返さずに入る大きさ */
+.words {
+  container-type: size;
+  display: grid;
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: clamp(8px, 2.5vmin, 24px);
+  min-height: 0;
+}
+
+.word {
+  display: grid;
+  place-items: center;
+  padding: 0 0.4em;
+  border: 0;
+  border-radius: clamp(16px, 4vmin, 32px);
+  background: #ffffff;
+  color: var(--fg);
+  box-shadow: 0 5px 0 rgb(0 0 0 / 0.12);
+  cursor: pointer;
+  font-family: "Hiragino Maru Gothic ProN", "BIZ UDPGothic", "Yu Gothic", "Noto Sans JP", system-ui,
+    sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  /* 6 文字 + 字の間の余白 + 左右の余白 = 約 7.2 字分が幅に、高さは行の高さの半分強 */
+  font-size: min(calc(100cqw / 7.2), calc(100cqh / 5.5));
+  line-height: 1;
+}
+
+@supports not (width: 1cqw) {
+  .word {
+    font-size: clamp(1.4rem, 6vmin, 3rem);
+  }
+}
+
+/* ---- 絵を選ぶ問題: 上に字（押せない）、下に絵を横 1 列で 3 枚 ---- */
+
+.prompt-word {
+  display: grid;
+  place-items: center;
+  height: var(--prompt-size);
+  padding: 0 0.6em;
+  border: clamp(4px, 1vmin, 8px) solid var(--prompt-frame);
+  border-radius: clamp(16px, 4vmin, 32px);
+  background: #ffffff;
+  color: var(--fg);
+  font-family: "Hiragino Maru Gothic ProN", "BIZ UDPGothic", "Yu Gothic", "Noto Sans JP", system-ui,
+    sans-serif;
+  font-weight: 800;
+  font-size: clamp(1.8rem, 8vmin, 4rem);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.cards {
+  --pad-x: calc(
+    max(12px, env(safe-area-inset-left, 0px)) +
+    max(12px, env(safe-area-inset-right, 0px))
+  );
+  --pad-y: calc(
+    max(12px, env(safe-area-inset-top, 0px)) +
+    max(12px, env(safe-area-inset-bottom, 0px))
+  );
+  --size: min(calc((100cqw - 2 * var(--gap)) / 3), 100cqh);
+  /* cqw・cqh を知らないブラウザでは --size が無効になり、カードが 0×0 になる。そのときだけ、
+     画面の大きさから段の幅と高さを見積もって使う（下の @supports）。
+     高さ = 画面 − 上下の余白 − 上の段（字）− 点の段 − 段の間 2 つ。幅 = 画面 − 左右の余白 */
+  --band-w: calc(100vw - var(--pad-x));
+  --band-h: calc(
+    100vh -
+    var(--pad-y) -
+    var(--prompt-size) -
+    clamp(14px, 3vmin, 24px) -
+    2 *
+    clamp(8px, 3vmin, 24px)
+  );
+  --fallback-size: min(calc((var(--band-w) - 2 * var(--gap)) / 3), var(--band-h));
+  container-type: size;
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  place-content: center;
+  gap: var(--gap);
+  min-height: 0;
+}
+
+.card {
+  /* --size の cqw・cqh は、カードから見た段（.cards）の幅と高さになる */
+  width: var(--size);
+  height: var(--size);
+  position: relative;
+  padding: 0;
+  border: 0;
+  border-radius: clamp(16px, 4vmin, 32px);
+  background: #ffffff;
+  box-shadow: 0 5px 0 rgb(0 0 0 / 0.12);
+  cursor: pointer;
+}
+
+/* .card の後ろに置く。前に置くと、後ろの width: var(--size) が上書きし、無効になったまま 0×0 になる
+   （var() の無効は値を使う時点で起きるので、先に書いた値には戻らない） */
+@supports not (width: 1cqw) {
+  .card {
+    width: var(--fallback-size);
+    height: var(--fallback-size);
+  }
+}
+
+.choice:focus-visible,
+.replay:focus-visible {
+  outline: 4px solid var(--focus);
+  outline-offset: 4px;
+}
+
+.play-bottom {
+  display: flex;
+  justify-content: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .replay:active {
+    transform: none;
+  }
+}
