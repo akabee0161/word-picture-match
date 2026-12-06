@@ -27,11 +27,16 @@ describe('createHelp', () => {
     expect(dialog()?.hidden).toBe(false);
   });
 
-  it('closes on pointerdown of とじる', () => {
+  it('closes when the finger is lifted on とじる, but not on pointerdown (so the same press cannot reach the start button behind)', () => {
     button()?.click();
-    const down = new Event('pointerdown', { bubbles: true }) as Event & { button: number };
-    down.button = 0;
-    close()?.dispatchEvent(down);
+    const pointer = (type: string) => {
+      const e = new Event(type, { bubbles: true }) as Event & { button: number };
+      e.button = 0;
+      close()?.dispatchEvent(e);
+    };
+    pointer('pointerdown');
+    expect(dialog()?.hidden).toBe(false);
+    pointer('pointerup');
     expect(dialog()?.hidden).toBe(true);
   });
 

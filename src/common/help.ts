@@ -82,7 +82,15 @@ export function createHelp(): Help {
     document.addEventListener('keydown', onKey);
     closeButton.focus();
   });
-  attachActivate(closeButton, () => close());
+  // 「とじる」だけは、指（ボタン）を離した瞬間か click で閉じる。押した瞬間（pointerdown）に閉じると、
+  // 背後の inert が外れ、マウスを押したまま「はじめる」の上で離したときに、その pointerup で遊びが始まってしまう。
+  // 離した瞬間なら、指をすべらせて触れても閉じられる（タッチでは、離した pointerup も押した要素に届く）
+  const closeNow = () => close();
+  closeButton.addEventListener('pointerup', (e) => {
+    if (e.button > 0) return;
+    closeNow();
+  });
+  closeButton.addEventListener('click', closeNow);
 
   wrap.append(open, dialog);
   return wrap;
