@@ -49,7 +49,9 @@ export function showTitle(root: HTMLElement, opts: TitleOptions): void {
   }
 
   let started = false;
-  start.addEventListener('click', () => {
+  // 触れて指を離した瞬間（pointerup）と click の、早い方で始める。指をすべらせて触っても、click を待たずに始まる。
+  // pointerdown では受けない: iOS Safari は、触れた瞬間では音の解禁（unlock）を許さず、指を離したときから許す
+  const begin = () => {
     if (started) return;
     started = true;
     // unlock は必ず、このタッチの処理の中（await の前）で呼ぶ
@@ -60,7 +62,13 @@ export function showTitle(root: HTMLElement, opts: TitleOptions): void {
       // 音が使えなくても、遊びは始められる
     }
     opts.onStart();
+  };
+  start.addEventListener('pointerup', (e) => {
+    // PC の右クリック・中クリックでは始めない
+    if (e.button > 0) return;
+    begin();
   });
+  start.addEventListener('click', begin);
 
   screen.append(heading, start, credits, createHelp());
   root.append(screen);

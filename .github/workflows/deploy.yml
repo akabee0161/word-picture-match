@@ -7,6 +7,11 @@ on:
 permissions:
   contents: read
 
+# 続けて 2 回 main へ push しても、古い方のデプロイが新しい版を上書きしないように、順に 1 つずつ走らせる
+concurrency:
+  group: production
+  cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
