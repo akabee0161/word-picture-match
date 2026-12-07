@@ -1,12 +1,12 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { type Mock, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AudioPlayer } from './audio';
 import { showRoundEnd } from './round-end';
 
 describe('showRoundEnd', () => {
   let root: HTMLElement;
   let audio: AudioPlayer;
-  let onContinue: ReturnType<typeof vi.fn>;
-  let onQuit: ReturnType<typeof vi.fn>;
+  let onContinue: Mock<() => void>;
+  let onQuit: Mock<() => void>;
 
   const show = () => showRoundEnd(root, { total: 5, audio, onContinue, onQuit });
   const button = (selector: string): HTMLButtonElement => {
@@ -28,6 +28,19 @@ describe('showRoundEnd', () => {
     } as unknown as AudioPlayer;
     onContinue = vi.fn();
     onQuit = vi.fn();
+  });
+
+  it('decides on pointerdown (a finger that slides away still works), and once with the click that follows', () => {
+    show();
+    const c = button('.continue-button');
+    const down = new Event('pointerdown', { bubbles: true }) as Event & { button: number };
+    down.button = 0;
+    c.dispatchEvent(down);
+    expect(onContinue).toHaveBeenCalledTimes(1);
+    c.click();
+    button('.quit-button').click();
+    expect(onContinue).toHaveBeenCalledTimes(1);
+    expect(onQuit).not.toHaveBeenCalled();
   });
 
   it('shows the continue and quit buttons with pictures only', () => {

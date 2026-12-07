@@ -18,6 +18,28 @@ describe('createHelp', () => {
     if (dialog()?.hidden === false) close()?.click();
   });
 
+  it('opens on pointerdown, and the click of the same press does not close it', () => {
+    const down = new Event('pointerdown', { bubbles: true }) as Event & { button: number };
+    down.button = 0;
+    button()?.dispatchEvent(down);
+    expect(dialog()?.hidden).toBe(false);
+    button()?.click(); // 同じ押下の click
+    expect(dialog()?.hidden).toBe(false);
+  });
+
+  it('closes when the finger is lifted on とじる, but not on pointerdown (so the same press cannot reach the start button behind)', () => {
+    button()?.click();
+    const pointer = (type: string) => {
+      const e = new Event(type, { bubbles: true }) as Event & { button: number };
+      e.button = 0;
+      close()?.dispatchEvent(e);
+    };
+    pointer('pointerdown');
+    expect(dialog()?.hidden).toBe(false);
+    pointer('pointerup');
+    expect(dialog()?.hidden).toBe(true);
+  });
+
   it('shows only a small ? button at first, and the notice is hidden', () => {
     expect(button()?.textContent?.trim()).toBe('？');
     expect(button()?.getAttribute('aria-label')).toBe('ほごしゃの方へ');

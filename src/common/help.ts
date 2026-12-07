@@ -1,6 +1,8 @@
 // 「？」ボタンと、保護者向けの注意。タイトル画面とゲーム画面の右上に置く。
 // 子どもが触っても遊びが止まらないよう、押すとその場に説明が出るだけで、閉じるボタンでしか閉じない。
 
+import { attachActivate } from './activate';
+
 const NOTICE = [
   '【保護者の方へ】',
   '音が鳴らないときは、本体の消音ボタンがONになっていないか確かめてください。ONのときは、OFFにしてください。',
@@ -72,7 +74,7 @@ export function createHelp(): Help {
   wrap.closeIfOpen = () => {
     if (!dialog.hidden) close(false);
   };
-  open.addEventListener('click', () => {
+  attachActivate(open, () => {
     dialog.hidden = false;
     behind = [...(wrap.parentElement?.children ?? [])].filter((el) => el !== wrap);
     for (const el of behind) el.setAttribute('inert', '');
@@ -80,7 +82,15 @@ export function createHelp(): Help {
     document.addEventListener('keydown', onKey);
     closeButton.focus();
   });
-  closeButton.addEventListener('click', () => close());
+  // 「とじる」だけは、指（ボタン）を離した瞬間か click で閉じる。押した瞬間（pointerdown）に閉じると、
+  // 背後の inert が外れ、マウスを押したまま「はじめる」の上で離したときに、その pointerup で遊びが始まってしまう。
+  // 離した瞬間なら、指をすべらせて触れても閉じられる（タッチでは、離した pointerup も押した要素に届く）
+  const closeNow = () => close();
+  closeButton.addEventListener('pointerup', (e) => {
+    if (e.button > 0) return;
+    closeNow();
+  });
+  closeButton.addEventListener('click', closeNow);
 
   wrap.append(open, dialog);
   return wrap;

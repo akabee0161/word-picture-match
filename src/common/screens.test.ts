@@ -74,6 +74,27 @@ describe('showTitle', () => {
     expect(onStart).toHaveBeenCalledTimes(1);
   });
 
+  it('starts when the finger is lifted (pointerup) without a click, and only once with the click that follows', () => {
+    const onStart = vi.fn();
+    const unlock = vi.fn();
+    showTitle(root, { title: 't', credits: [], unlock, onStart });
+    const button = root.querySelector<HTMLElement>('.start-button');
+    const up = new Event('pointerup', { bubbles: true }) as Event & { button: number };
+    up.button = 0;
+    button?.dispatchEvent(up);
+    expect(unlock).toHaveBeenCalledTimes(1);
+    expect(onStart).toHaveBeenCalledTimes(1);
+    button?.click();
+    expect(onStart).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not start on pointerdown alone (iOS Safari allows the audio unlock only after the finger is lifted)', () => {
+    const onStart = vi.fn();
+    showTitle(root, { title: 't', credits: [], onStart });
+    root.querySelector('.start-button')?.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    expect(onStart).not.toHaveBeenCalled();
+  });
+
   it('shows no credit line when there are no credits', () => {
     showTitle(root, { title: 't', credits: [], onStart: () => {} });
     expect(root.querySelector('.credits')?.children.length ?? 0).toBe(0);

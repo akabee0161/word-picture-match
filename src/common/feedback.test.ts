@@ -1,10 +1,10 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { type Mock, afterEach, describe, expect, it, vi } from 'vitest';
 import type { AudioPlayer } from './audio';
 import { playCorrect, playWrong } from './feedback';
 
 type FakeAudio = AudioPlayer & {
-  play: ReturnType<typeof vi.fn>;
-  playToEnd: ReturnType<typeof vi.fn>;
+  play: Mock<AudioPlayer['play']>;
+  playToEnd: Mock<AudioPlayer['playToEnd']>;
 };
 
 function fakeAudio(overrides: Record<string, unknown> = {}): FakeAudio {

@@ -1,14 +1,25 @@
 // 長押しの検出。ゲームを終えるボタンに使う（子どもが間違えて押しても出ないように）。
 // 知育ゲームで共通。ゲームごとの決まりを入れない。
 
+/** stillValid を見る間隔。画面の入れ替えは、別の指の操作が要るので、これより短くは起きない */
+export const WATCH_MS = 100;
+
 /**
  * pointerdown から ms 続いたら 1 回だけ onFire を呼ぶ。
  * 押し始めた指が、離れる・要素から出る・取り消されるときは、途中で止める。
  * 押している間にもう 1 本の指が触れても、数え直さず、2 回目も呼ばない。2 本目の指の動きでは止めない。
+ * stillValid を渡すと、押している間 WATCH_MS ごとに呼び、false を返したら取り消す
+ * （押している間に画面が替わって要素が外れると、同じ要素が戻っても、その押下は終わらせない）。
  * 返り値の関数で外す（押している途中なら取り消す）。
  */
-export function attachLongPress(el: HTMLElement, ms: number, onFire: () => void): () => void {
+export function attachLongPress(
+  el: HTMLElement,
+  ms: number,
+  onFire: () => void,
+  stillValid?: () => boolean,
+): () => void {
   let timer: ReturnType<typeof setTimeout> | null = null;
+  let watcher: ReturnType<typeof setInterval> | null = null;
   let held = false;
   // 押し始めた指の ID。テストなど pointerId の無いイベントでは undefined どうしで一致する
   let pressId: number | undefined;
@@ -24,6 +35,10 @@ export function attachLongPress(el: HTMLElement, ms: number, onFire: () => void)
       clearTimeout(timer);
       timer = null;
     }
+    if (watcher !== null) {
+      clearInterval(watcher);
+      watcher = null;
+    }
   };
   const down = (e: Event) => {
     if (held) return;
@@ -34,8 +49,17 @@ export function attachLongPress(el: HTMLElement, ms: number, onFire: () => void)
     document.addEventListener('pointercancel', end);
     timer = setTimeout(() => {
       timer = null;
+      if (watcher !== null) {
+        clearInterval(watcher);
+        watcher = null;
+      }
       onFire();
     }, ms);
+    if (stillValid) {
+      watcher = setInterval(() => {
+        if (!stillValid()) cancel();
+      }, WATCH_MS);
+    }
   };
   function end(e: Event) {
     if (held && idOf(e) === pressId) cancel();

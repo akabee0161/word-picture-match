@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { type Mock, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CLICK_FOLLOW_MS, attachActivate } from './activate';
 
 function pointer(el: Element, type: string, button = 0) {
@@ -14,7 +14,7 @@ function key(el: Element, type: string, k: string, repeat = false) {
 
 describe('attachActivate', () => {
   let el: HTMLButtonElement;
-  let fn: ReturnType<typeof vi.fn>;
+  let fn: Mock<() => void>;
 
   beforeEach(() => {
     vi.useFakeTimers();
@@ -119,6 +119,37 @@ describe('attachActivate', () => {
     vi.advanceTimersByTime(CLICK_FOLLOW_MS);
     el.click();
     expect(fn).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not start the click guard when another finger is lifted', () => {
+    const down = (id: number) => {
+      const e = new Event('pointerdown', { bubbles: true }) as Event & {
+        button: number;
+        pointerId: number;
+      };
+      e.button = 0;
+      e.pointerId = id;
+      el.dispatchEvent(e);
+    };
+    const up = (id: number) => {
+      const e = new Event('pointerup', { bubbles: true }) as Event & { pointerId: number };
+      e.pointerId = id;
+      el.dispatchEvent(e);
+    };
+    down(1);
+    up(2); // 別の指を離した。1 本目の押下の続きではない
+    vi.advanceTimersByTime(CLICK_FOLLOW_MS * 2);
+    el.click(); // 1 本目の押下の click（600ms を超えて押していた）
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not start the click guard when a key other than the pressed one is released', () => {
+    pointer(el, 'pointerdown');
+    key(el, 'keydown', 'Enter');
+    key(el, 'keyup', 'Shift');
+    vi.advanceTimersByTime(CLICK_FOLLOW_MS * 2);
+    el.click();
+    expect(fn).toHaveBeenCalledTimes(2); // pointerdown と keydown の 2 回だけ（click は続きなので足さない）
   });
 
   it('still fires on a lone click after a touch that slid away (no click followed)', () => {

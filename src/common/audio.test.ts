@@ -69,7 +69,7 @@ describe('play', () => {
   it('plays the decoded file', async () => {
     const { audio, context, fetchFn } = makeAudio();
     await audio.play('chiiku/voice/dog.wav');
-    expect(fetchFn).toHaveBeenCalledWith('chiiku/voice/dog.wav');
+    expect(fetchFn).toHaveBeenCalledWith('chiiku/voice/dog.wav', expect.anything());
     const source = context.sources.at(-1);
     expect(source?.start).toHaveBeenCalledTimes(1);
     expect(source?.connect).toHaveBeenCalledWith(context.destination);
@@ -372,6 +372,32 @@ describe('playToEnd', () => {
       void audio.play('slow.wav');
       await vi.advanceTimersByTimeAsync(0);
       expect(fetchFn).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('aborts the request when LOAD_TIMEOUT_MS passes', async () => {
+    vi.useFakeTimers();
+    try {
+      const context = new FakeContext();
+      let signal: AbortSignal | undefined;
+      const fetchFn = vi.fn(async (_url: string, init?: { signal?: AbortSignal }) => {
+        signal = init?.signal;
+        return {
+          ok: true,
+          status: 200,
+          arrayBuffer: () => new Promise<ArrayBuffer>(() => {}),
+        };
+      });
+      const audio = createAudio({ context: context as never, fetchFn: fetchFn as never });
+      const result = audio.playToEnd('slow.wav');
+      const settled = expect(result).rejects.toThrow(/slow\.wav/);
+      await vi.advanceTimersByTimeAsync(LOAD_TIMEOUT_MS - 1);
+      expect(signal?.aborted).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      await settled;
+      expect(signal?.aborted).toBe(true);
     } finally {
       vi.useRealTimers();
     }

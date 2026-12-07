@@ -1,12 +1,13 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { type Mock, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EXIT_HOLD_MS, createExitButton } from './exit-button';
+import { WATCH_MS } from './long-press';
 
 function fire(el: Element, type: string) {
   el.dispatchEvent(new Event(type, { bubbles: true }));
 }
 
 describe('createExitButton', () => {
-  let onExit: ReturnType<typeof vi.fn>;
+  let onExit: Mock<() => void>;
   let button: HTMLButtonElement;
 
   beforeEach(() => {
@@ -113,6 +114,54 @@ describe('createExitButton', () => {
     document.body.replaceChildren(button);
     vi.advanceTimersByTime(EXIT_HOLD_MS * 2);
     expect(onExit).not.toHaveBeenCalled();
+  });
+
+  it('does not exit when the button leaves the screen and comes back during a pointer hold', () => {
+    fire(button, 'pointerdown');
+    vi.advanceTimersByTime(500);
+    document.body.replaceChildren(); // 区切りの画面などに替わった
+    vi.advanceTimersByTime(300);
+    document.body.replaceChildren(button); // 同じボタンが戻った
+    vi.advanceTimersByTime(EXIT_HOLD_MS * 2);
+    expect(onExit).not.toHaveBeenCalled();
+  });
+
+  it('does not exit when the button leaves the screen and comes back during a key hold', () => {
+    const key = (type: string, k: string) =>
+      button.dispatchEvent(new KeyboardEvent(type, { key: k, bubbles: true, cancelable: true }));
+    key('keydown', 'Enter');
+    vi.advanceTimersByTime(500);
+    document.body.replaceChildren();
+    vi.advanceTimersByTime(300);
+    document.body.replaceChildren(button);
+    vi.advanceTimersByTime(EXIT_HOLD_MS * 2);
+    expect(onExit).not.toHaveBeenCalled();
+  });
+
+  it('can exit with a new pointer hold after a hold was cancelled by the button leaving', () => {
+    fire(button, 'pointerdown');
+    document.body.replaceChildren(); // 押している間に外れた
+    vi.advanceTimersByTime(WATCH_MS * 2); // 監視が取り消す
+    document.body.replaceChildren(button);
+    vi.advanceTimersByTime(EXIT_HOLD_MS * 2);
+    expect(onExit).not.toHaveBeenCalled();
+    fire(button, 'pointerdown'); // 新しい長押し
+    vi.advanceTimersByTime(EXIT_HOLD_MS);
+    expect(onExit).toHaveBeenCalledTimes(1);
+  });
+
+  it('can exit with a new key hold after a hold was cancelled by the button leaving', () => {
+    const key = (type: string, k: string) =>
+      button.dispatchEvent(new KeyboardEvent(type, { key: k, bubbles: true, cancelable: true }));
+    key('keydown', 'Enter');
+    document.body.replaceChildren();
+    vi.advanceTimersByTime(WATCH_MS * 2);
+    document.body.replaceChildren(button);
+    vi.advanceTimersByTime(EXIT_HOLD_MS * 2);
+    expect(onExit).not.toHaveBeenCalled();
+    key('keydown', 'Enter');
+    vi.advanceTimersByTime(EXIT_HOLD_MS);
+    expect(onExit).toHaveBeenCalledTimes(1);
   });
 
   it('is a labelled button with the exit glyph', () => {
