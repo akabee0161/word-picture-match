@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { type Mock, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { attachLongPress } from './long-press';
 
 function fire(el: Element, type: string) {
@@ -7,7 +7,7 @@ function fire(el: Element, type: string) {
 
 describe('attachLongPress', () => {
   let el: HTMLElement;
-  let onFire: ReturnType<typeof vi.fn>;
+  let onFire: Mock<() => void>;
 
   beforeEach(() => {
     vi.useFakeTimers();
@@ -106,7 +106,7 @@ function firePointer(el: Element, type: string, init: Record<string, unknown>) {
 
 describe('attachLongPress with several fingers and moves', () => {
   let el: HTMLElement;
-  let onFire: ReturnType<typeof vi.fn>;
+  let onFire: Mock<() => void>;
 
   beforeEach(() => {
     vi.useFakeTimers();

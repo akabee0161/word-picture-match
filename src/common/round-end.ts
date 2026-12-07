@@ -1,6 +1,7 @@
 // 5 問のあとの「つづける／やめる」の画面。知育ゲームで共通。ゲームごとの決まりを入れない。
 // ボタンは絵だけ。どちらも通常のタップ（長押しにしない）。「つづける」を大きく、「やめる」を小さくして、間違えて押しにくくする。
 
+import { attachActivate } from './activate';
 import { assetUrl } from './assets';
 import type { AudioPlayer } from './audio';
 import { createHelp } from './help';
@@ -38,8 +39,8 @@ export function showRoundEnd(root: HTMLElement, opts: RoundEndOptions): void {
     decided = true;
     action();
   };
-  continueButton.addEventListener('click', decide(onContinue));
-  quitButton.addEventListener('click', decide(onQuit));
+  attachActivate(continueButton, decide(onContinue));
+  attachActivate(quitButton, decide(onQuit));
 
   const screen = document.createElement('main');
   screen.className = 'round-end';
