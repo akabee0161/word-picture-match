@@ -2,6 +2,8 @@
 
 もじとえ（word-picture-match）で作業する際の指針。
 
+作り方の詳しい説明と注意は `docs/development.md`。
+
 ## ブランチとプレビュー
 
 - 機能ブランチから `develop` への PR を最初に作る。`develop` にマージすると、Cloudflare Access の受付の後ろに確認用のプレビューが固定の URL に自動で上がる（`.github/workflows/preview.yml`）
